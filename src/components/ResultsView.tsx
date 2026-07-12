@@ -17,6 +17,7 @@ import { InsightGrid } from './InsightGrid';
 import { ExportTools } from './ExportTools';
 import { AntiManipulationNote, AnonymousBadge, MethodologyModal } from './TrustIndicators';
 import { ShareDialog } from './ShareDialog';
+import { PublicAggregates } from './PublicAggregates';
 import { useNotification } from '../context/NotificationContext';
 import { useGamification } from '../context/GamificationContext';
 import { StarRating } from './StarRating';
@@ -518,6 +519,8 @@ export function ResultsView() {
       <InsightGrid insights={insights} />
 
       <TrendTimeline data={trendData} />
+
+      <PublicAggregates />
 
       <motion.div 
         initial={{ opacity: 0 }}
