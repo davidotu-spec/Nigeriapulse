@@ -14,6 +14,8 @@ export interface Survey {
     gender?: Record<string, number>;
     state?: Record<string, number>;
   };
+  translations?: Record<string,string>;
+  integrityVersion?: number;
   weekLabel: string; // e.g., "Week 20, 2026"
 }
 

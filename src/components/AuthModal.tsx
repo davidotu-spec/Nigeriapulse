@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   auth, 
   signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
+  createUserAccount, 
   loginWithGoogle 
 } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
@@ -25,12 +25,12 @@ export function AuthModal({ isOpen, onClose, onSuccess }: { isOpen: boolean; onC
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        await createUserAccount(email, password);
       }
       onClose();
       onSuccess?.();
     } catch (err: any) {
-      setError(err.message);
+      setError("Unable to sign in. Check your credentials or use your existing account.");
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: { isOpen: boolean; onC
       onClose();
       onSuccess?.();
     } catch (err: any) {
-      setError(err.message);
+      setError("Unable to sign in. Check your credentials or use your existing account.");
     } finally {
       setLoading(false);
     }
@@ -131,7 +131,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: { isOpen: boolean; onC
         </p>
 
         <div className="mt-10 flex items-center justify-center gap-2 text-[10px] font-bold text-slate-300 uppercase tracking-widest">
-          <ShieldCheck className="h-3 w-3" /> Encrypted Anonymous Identity
+          <ShieldCheck className="h-3 w-3" /> Private account identity
         </div>
       </motion.div>
     </div>

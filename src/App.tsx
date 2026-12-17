@@ -10,14 +10,14 @@ import { MainView } from './components/MainView';
 
 export default function App() {
   return (
-    <GamificationProvider>
-      <SurveyProvider>
+    <SurveyProvider>
+      <GamificationProvider>
         <NotificationProvider>
           <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-emerald-200 selection:text-emerald-900">
             <MainView />
           </div>
         </NotificationProvider>
-      </SurveyProvider>
-    </GamificationProvider>
+      </GamificationProvider>
+    </SurveyProvider>
   );
 }

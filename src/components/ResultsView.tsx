@@ -33,8 +33,6 @@ export function ResultsView() {
   const { addPoints, profile } = useGamification();
   const [hasNotifiedTrend, setHasNotifiedTrend] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [filterType, setFilterType] = React.useState<'age' | 'gender' | 'state' | 'employment' | null>(null);
-  const [filterValue, setFilterValue] = React.useState<string | null>(null);
   const [viewMode, setViewMode] = React.useState<'bar' | 'pie'>('bar');
   const [isMethodologyOpen, setIsMethodologyOpen] = React.useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = React.useState(false);
@@ -65,6 +63,7 @@ export function ResultsView() {
      doc.text(`Question: ${currentSurvey?.question}`, 20, 40);
      doc.text(`Total Voices: ${currentSurvey?.totalVotes}`, 20, 50);
      doc.text("Generated on: " + new Date().toLocaleDateString(), 20, 60);
+     doc.text("Self-selected responses; not a national representative poll.",20,75);
      doc.save(`public-voice-report-${new Date().getTime()}.pdf`);
      showNotification("PDF Ready", "Detailed report saved to your downloads.", "share");
   };
@@ -96,19 +95,9 @@ export function ResultsView() {
   };
 
   const copySummary = () => {
-    const summary = `Public Voice Weekly Review: ${currentSurvey?.question}. Total responses: ${currentSurvey?.totalVotes}. Insights suggest a 14.2% growth in optimism. Join us at PublicVoice.app`;
+    const summary = `Public Voice Weekly Review: ${currentSurvey?.question}. Total responses: ${currentSurvey?.totalVotes}. These self-selected responses are not a representative national poll. Visit NigeriaPulse.`;
     navigator.clipboard.writeText(summary);
     showNotification("Copied!", "Summary text ready to paste.", "share");
-  };
-
-  const getFilterOptions = () => {
-    switch (filterType) {
-      case 'age': return AGE_RANGES;
-      case 'gender': return GENDERS;
-      case 'state': return NIGERIA_STATES.slice(0, 10);
-      case 'employment': return EMPLOYMENT_STATUSES;
-      default: return [];
-    }
   };
 
   const handleShare = () => {
@@ -117,54 +106,16 @@ export function ResultsView() {
 
   const hasParticipated = profile.history?.some(h => h.surveyId === currentSurvey?.id);
 
-  // Mock trend data
-  const trendData = [
-    { week: 'WK 18', value: 42, label: 'Optimism', sentiment: 'neutral' as const },
-    { week: 'WK 19', value: 38, label: 'Concern', sentiment: 'negative' as const },
-    { week: 'WK 20', value: 45, label: 'Optimism', sentiment: 'positive' as const },
-    { week: 'WK 21', value: 52, label: 'Optimism', sentiment: 'positive' as const },
-    { week: 'WK 22', value: 58, label: 'Optimism', sentiment: 'positive' as const },
-    { week: 'WK 23', value: 65, label: 'Optimism', sentiment: 'positive' as const },
-  ];
-
-  // Mock insights
-  const insights = [
-    { 
-      id: '1', 
-      type: 'demographic' as const, 
-      title: 'Youth Optimism Spike', 
-      description: 'The 18-24 age group is 12% more optimistic about digital economy shifts than any other group.',
-      change: { value: '12%', isPositive: true },
-      icon: Users
-    },
-    { 
-      id: '2', 
-      type: 'regional' as const, 
-      title: 'Kano Leading Participation', 
-      description: 'Northern regions show a 24% increase in engagement this week, driven by local discussions.',
-      change: { value: '24%', isPositive: true },
-      icon: MapPin
-    },
-    { 
-      id: '3', 
-      type: 'trend' as const, 
-      title: 'Cost of Living Shift', 
-      description: 'Concern regarding food prices has stabilized across all states for the first time in 4 weeks.',
-      change: { value: 'Stable', isPositive: true },
-      icon: Activity
-    }
-  ];
-
   React.useEffect(() => {
     if (currentSurvey && !hasNotifiedTrend && currentSurvey.totalVotes > 50) {
       const total = currentSurvey.totalVotes;
       const results = currentSurvey.results || {};
-      const isTrending = Object.values(results).some(v => (Number(v) / total) > 0.4);
+      const isTrending = Object.values(results).some(v => (Number(v) / total) > 0.5);
       
       if (isTrending) {
         showNotification(
-          "Sentiment Trending! 📈",
-          `A strong majority is emerging for "${currentSurvey.question}".`,
+          "Current response breakdown",
+          `More than half of recorded responses currently selected one option for "${currentSurvey.question}".`,
           "trending"
         );
         setHasNotifiedTrend(true);
@@ -209,17 +160,18 @@ export function ResultsView() {
   const COLORS = CHART_COLORS;
 
   return (
-    <div ref={dashboardRef} className="space-y-8 md:space-y-12 pb-20 max-w-7xl mx-auto">
+    <div className="space-y-8 md:space-y-12 pb-20 max-w-7xl mx-auto">
       {/* Hero Narrative Section */}
-      <SummaryHero 
-        percentage={totalVotes > 0 ? Math.round(((currentSurvey.results?.[0] || 0) / totalVotes) * 100) : 0}
+      <div ref={dashboardRef}><SummaryHero 
+        percentage={totalVotes > 0 ? Math.round((Math.max(...Object.values(currentSurvey.results || {}).map(Number),0) / totalVotes) * 100) : 0}
         headline={displayQuestion || "Weekly National Pulse"}
-        subheadline={`The collective mood on ${currentSurvey.options[0]?.toLowerCase()} remains the dominant sentiment, reflecting a broader trend in Nigerian civic discourse.`}
-        sentiment={(data[0]?.value / totalVotes) > 0.5 ? "positive" : "neutral"}
-        trendValue="+4.2% vs last week"
+        subheadline={`Recorded platform responses are self-selected and do not represent all Nigerians.`}
+        sentiment="neutral"
+        
         totalVotes={totalVotes}
       />
 
+      </div>
       <AiPulseSummary surveyId={currentSurvey.id} />
 
       {/* User Voice Highlight Banner */}
@@ -318,90 +270,7 @@ export function ResultsView() {
             </div>
           </div>
 
-          <div className="mb-8 overflow-x-auto pb-2 flex items-center gap-3 custom-scrollbar">
-            <div className="flex items-center gap-2 pr-4 border-r border-slate-100">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">Filter By:</p>
-            </div>
-            <div className="flex items-center gap-2">
-              {(['age', 'gender', 'state', 'employment'] as const).map(type => (
-                <button
-                  key={type}
-                  onClick={() => {
-                    if (filterType === type) {
-                      setFilterType(null);
-                      setFilterValue(null);
-                    } else {
-                      setFilterType(type);
-                      setFilterValue(null);
-                    }
-                  }}
-                  className={cn(
-                    "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border-2",
-                    filterType === type 
-                      ? "bg-slate-900 border-slate-900 text-white" 
-                      : "bg-white border-slate-100 text-slate-400 hover:border-slate-200"
-                  )}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-
-            <AnimatePresence>
-              {filterType && (
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  className="flex items-center gap-2 pl-4 border-l border-slate-100 ml-2"
-                >
-                  {getFilterOptions().map(val => (
-                    <button
-                      key={val}
-                      onClick={() => setFilterValue(filterValue === val ? null : val)}
-                      className={cn(
-                        "px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all",
-                        filterValue === val 
-                          ? "bg-nigeria-green text-white shadow-lg shadow-nigeria-green/20" 
-                          : "bg-slate-50 text-slate-500 hover:bg-slate-100"
-                      )}
-                    >
-                      {val}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {filterValue && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-8 p-6 bg-slate-900 text-white rounded-[32px] shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-lg">🎯</div>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/50">Filtered Intelligence</p>
-                  <p className="text-sm font-bold">
-                    Showing insights for: <span className="text-nigeria-gold underline decoration-2 underline-offset-4 font-black">{filterType === 'state' ? 'State of ' : ''}{filterValue}</span>
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                 <div className="bg-white/10 px-4 py-2 rounded-xl border border-white/10 text-[10px] font-black uppercase tracking-widest">
-                   {totalVotes > 0 ? (Math.random() * 20 + 5).toFixed(1) : 0}% Engagement
-                 </div>
-                 <button 
-                  onClick={() => { setFilterType(null); setFilterValue(null); }}
-                  className="p-3 bg-white/10 hover:bg-white/20 rounded-xl transition-all"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </motion.div>
-          )}
+          <p className="text-sm text-slate-500 mb-6">Option counts are not cross-tabulated by demographic category. Demographic participation counts may become available after the survey closes, subject to privacy thresholds.</p>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-center">
             <div className="lg:col-span-3 min-h-[400px] w-full mt-4 flex items-center justify-center">
@@ -480,7 +349,7 @@ export function ResultsView() {
                    <p className="text-sm font-black text-slate-800">State Leaderboard</p>
                  </div>
                  <p className="text-xs font-medium text-slate-500 mb-6 font-medium leading-relaxed">
-                   <strong>Lagos</strong> is currently leading in civic participation with 2.4k voices this week.
+                   {stateData.length ? stateData[0].name+' has the highest published regional response count.' : 'Regional rankings are unavailable until eligible aggregate data is published.'}
                  </p>
                  <button onClick={() => document.getElementById('leaderboard')?.scrollIntoView({ behavior: 'smooth' })} className="text-[10px] font-black uppercase tracking-widest text-nigeria-green hover:underline">
                    View full rankings →
@@ -492,12 +361,12 @@ export function ResultsView() {
 
         <div className="mt-10 md:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           <div className="bg-slate-50 rounded-2xl p-4 md:p-6 border border-slate-100 shadow-sm">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-2"><TrendingUp size={12} className="text-nigeria-green" /> Trend Strength</p>
-            <p className="text-xl md:text-2xl font-black text-slate-800">{totalVotes > 500 ? 'High' : 'Medium'}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-2"><TrendingUp size={12} className="text-nigeria-green" /> Recorded responses</p>
+            <p className="text-xl md:text-2xl font-black text-slate-800">{totalVotes.toLocaleString()}</p>
           </div>
           <div className="bg-slate-50 rounded-2xl p-4 md:p-6 border border-slate-100 shadow-sm">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-2"><MapPin size={12} className="text-nigeria-blue" /> Top State</p>
-            <p className="text-xl md:text-2xl font-black text-slate-800 truncate">{stateData[0]?.name || 'National'}</p>
+            <p className="text-xl md:text-2xl font-black text-slate-800 truncate">{stateData[0]?.name || 'Unavailable'}</p>
           </div>
           <div className="bg-slate-50 rounded-2xl p-4 md:p-6 border border-slate-100 shadow-sm">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-2"><Users size={12} className="text-nigeria-gold" /> Core Demographic</p>
@@ -516,9 +385,7 @@ export function ResultsView() {
         </div>
       </div>
 
-      <InsightGrid insights={insights} />
-
-      <TrendTimeline data={trendData} />
+      <p className="text-sm text-slate-500">Historical trend comparisons are unavailable until comparable audited data is available.</p>
 
       <PublicAggregates />
 
@@ -558,8 +425,7 @@ export function ResultsView() {
           insight: currentSurvey.options[0] || "Optimism"
         }}
         onShareEnd={() => {
-          showNotification("Points Added!", "You earned 5 XP for sharing the national pulse.", "achievement");
-          addPoints(5);
+          showNotification("Shared", "Thank you for sharing the recorded responses.", "info");
         }}
       />
 

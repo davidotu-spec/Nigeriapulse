@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSurvey } from '../context/SurveyContext';
+import { api } from '../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Brain, Quote, RefreshCw, AlertCircle } from 'lucide-react';
 
@@ -17,17 +18,11 @@ export function AiPulseSummary({ surveyId }: AiPulseSummaryProps) {
     setLoading(true);
     setError(null);
     try {
-      const resp = await fetch(`/api/v1/pulse/${surveyId}/ai-summary?lang=${language}`);
-      const data = await resp.json();
-      
-      if (!resp.ok) {
-        throw new Error(data.error || data.details || 'Failed to generate summary');
-      }
-      
+      const data = await api('/api/v1/pulse/'+encodeURIComponent(surveyId)+'/ai-summary');
       setSummary(data);
     } catch (err: any) {
-      console.error('AI Summary Error:', err);
-      setError(err.message || 'AI Insight engine is temporarily offline. Please try again later.');
+      
+      setError(err.message || 'Summary service is temporarily unavailable. Please try again later.');
     } finally {
       setLoading(false);
     }
@@ -51,7 +46,7 @@ export function AiPulseSummary({ surveyId }: AiPulseSummaryProps) {
               <Brain className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h3 className="text-base md:text-lg font-black tracking-tight">AI National Insight</h3>
+              <h3 className="text-base md:text-lg font-black tracking-tight">Recorded Pulse Insight</h3>
               <p className="text-[10px] text-nigeria-green font-bold uppercase tracking-widest">Together, we build the Nigeria we want</p>
             </div>
           </div>
@@ -66,7 +61,7 @@ export function AiPulseSummary({ surveyId }: AiPulseSummaryProps) {
             ) : (
               <Sparkles className="h-4 w-4 text-nigeria-gold" />
             )}
-            <span className="text-xs font-bold uppercase tracking-wider">{summary ? 'Regenerate Insight' : 'Analyze Pulse'}</span>
+            <span className="text-xs font-bold uppercase tracking-wider">{summary ? 'Refresh Insight' : 'Summarize Pulse'}</span>
           </button>
         </div>
 
@@ -84,7 +79,7 @@ export function AiPulseSummary({ surveyId }: AiPulseSummaryProps) {
               </div>
               <div className="max-w-md">
                 <p className="text-slate-400 text-sm font-medium italic leading-relaxed">
-                  Ready to uncover the deep narrative? Click "Analyze Pulse" to synthesize thousands of votes and comments into a coherent national snapshot.
+                  Summaries use recorded option counts only. Self-selected participants are not a representative national sample.
                 </p>
               </div>
             </motion.div>
@@ -113,7 +108,7 @@ export function AiPulseSummary({ surveyId }: AiPulseSummaryProps) {
                 <div className="h-3 bg-white/5 rounded-full w-[90%] animate-pulse" style={{ animationDelay: '0.2s' }}></div>
                 <div className="h-3 bg-white/5 rounded-full w-[95%] animate-pulse" style={{ animationDelay: '0.4s' }}></div>
               </div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 text-center">Synthesizing Participant Sentiment...</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 text-center">Summarizing response counts...</p>
             </motion.div>
           )}
 

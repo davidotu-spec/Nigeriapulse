@@ -27,7 +27,7 @@ export function TrustScreen({ onContinue }: TrustScreenProps) {
     {
       icon: <UserPlus className="w-8 h-8 text-nigeria-gold" />,
       title: "Your Choice",
-      text: "Participate anonymously or create an account for history.",
+      text: "Participate using a private guest identity or create an account for history.",
       color: "bg-amber-50",
       border: "border-amber-100"
     }

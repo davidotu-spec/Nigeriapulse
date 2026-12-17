@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { db, collection, addDoc, serverTimestamp, handleFirestoreError, OperationType, auth } from '../lib/firebase';
+import { post } from '../lib/api';
 import { useNotification } from '../context/NotificationContext';
 import { useGamification } from '../context/GamificationContext';
 
@@ -12,33 +12,18 @@ export function StarRating({ surveyId }: { surveyId?: string }) {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isExpanding, setIsExpanding] = useState(false);
   const { showNotification } = useNotification();
-  const { addPoints } = useGamification();
+
 
   const handleSubmit = async () => {
     if (rating === 0) return;
 
     try {
-      const ratingData: any = {
-        rating,
-        comment,
-        timestamp: serverTimestamp()
-      };
-
-      if (auth.currentUser?.uid) {
-        ratingData.userId = auth.currentUser.uid;
-      }
-      
-      if (surveyId) {
-        ratingData.surveyId = surveyId;
-      }
-
-      await addDoc(collection(db, 'ratings'), ratingData);
-      
+      await post('/api/v1/ratings', {rating,comment,...(surveyId?{surveyId}:{})}, 'guest');
       setIsSubmitted(true);
       showNotification("Thank you!", "Your feedback helps us improve the Pulse.", "achievement");
-      addPoints(10); // Reward for feedback
+
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'ratings');
+      showNotification('Feedback unavailable', 'Please try again later.', 'info');
     }
   };
 
@@ -102,7 +87,7 @@ export function StarRating({ surveyId }: { surveyId?: string }) {
               <textarea
                 placeholder="Any specific thoughts or features you'd like to see?"
                 value={comment}
-                onChange={(e) => setComment(e.target.value)}
+                onChange={(e) => setComment(e.target.value.slice(0,500))}
                 className="w-full bg-slate-50 border border-slate-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-xs sm:text-sm font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-nigeria-green/10 focus:border-nigeria-green transition-all"
                 rows={3}
               />

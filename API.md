@@ -1,96 +1,37 @@
-# Nigeria Pulse Public REST API Documentation
+# NigeriaPulse API (v2 integrity protocol, /api/v1 routes)
 
-The Nigeria Pulse API allows external applications to securely fetch aggregated, anonymized pulse data for research and analytics. This API is designed to support government transparency initiatives and civic-tech research.
+## Transport and access
 
-## Base URL
-`https://[APP_URL]/api/v1`
+Use HTTPS. Requests with JSON bodies require Content-Type: application/json. Authenticated requests send a Firebase ID token in `Authorization: Bearer <ID_TOKEN>` and a Firebase App Check token in `X-Firebase-AppCheck`. Production admin calls additionally need verified email, admin custom claim, recent MFA-authenticated session and active server-stored role. Clients cannot access Firestore directly.
 
-## Authentication
-All requests to the public REST API must include a valid API key in the `X-Pulse-API-Key` header. Requests without a valid key will receive a `401 Unauthorized` or `403 Forbidden` response.
+## Public read-only data (no key)
+- GET /api/v1/public/surveys – up to 100 eligible surveys.
+- GET /api/v1/public/surveys/:surveyId – aggregate counts and methodology.
+- GET /api/v1/public/surveys/:surveyId/comments – approved text and reply IDs only.
+- GET /api/v1/pulse/:surveyId/ai-summary – deterministic aggregate summary (English). No external paid AI call.
 
-*   **Public (Read-Only)**: Requests to aggregated pulse data require an active API key.
-*   **Admin**: Key generation and system-level operations are restricted.
+Results are self-selected, not nationally representative; legacy counts are excluded, demographics withheld until closing with small-cell suppression, no raw voter listing.
 
-### Obtaining a Key
-System administrators can generate API keys by using the admin utility endpoint (internal) or via the **Admin Dashboard** (if implemented). 
+## Authenticated participation
+- POST /api/v1/pulse/:surveyId/vote: `{"optionIndex":0,"comment":"","demographics":{}}`. Optional approved demographic categories. 201 on first accepted response, 200 for the identical option replay, 409 for another option, closed or quarantined poll. The backend derives identity; client UID/device/count fields are rejected.
+- GET /api/v1/pulse/:surveyId/my-vote – only the authenticated current identity's receipt.
+- GET /api/v1/user/me – current server-owned rewards.
+- GET /api/v1/user/me/participation – current identity's recent history.
+- POST /api/v1/pulse/:surveyId/comments: `{"comment":"Text","parentId":null}`. Returns 202 pending approval; no author identity is published.
+- POST /api/v1/ratings: `{"surveyId":"...","rating":5,"comment":""}`, once per identity and survey.
+- POST /api/v1/notifications/register: `{"token":"..." }`.
 
-Generation Endpoint (Internal Admin): `POST /api/v1/admin/keys`
-Requires `secret` and `ownerEmail` in the request body.
+## Administrator endpoints
+- GET /api/v1/admin/session; GET /api/v1/admin/surveys.
+- POST /api/v1/admin/surveys: question, 2–10 distinct options, optional translations (pidgin/hausa/yoruba/igbo), ISO activeFrom/activeTo, weekLabel.
+- POST /api/v1/admin/surveys/:surveyId/archive: empty object; does not delete.
+- GET /api/v1/admin/moderation; POST /api/v1/admin/moderation/:itemId: `{"decision":"approve"}` or reject.
+- POST /api/v1/admin/broadcast: title/body; POST /api/v1/admin/broadcast-survey: surveyId. Broadcasts bounded and audited.
+- POST /api/v1/admin/keys: empty object; secret returned once, server stores SHA-256 fingerprint and expiry; GET /api/v1/admin/keys; DELETE /api/v1/admin/keys/:keyId.
+- GET /api/v1/admin/export/:surveyId: aggregate CSV only, formula-escaped, audit logged.
 
-## Endpoints
+## Scoped analytics keys
+Send new 30-day key as Authorization: Bearer <API_KEY>. No query string or legacy shared credential. Valid scope: analytics:read. Routes GET /api/v1/pulse, GET /api/v1/pulse/:surveyId/analytics, GET /api/v1/pulse/:surveyId/results return the same safe aggregate fields. No raw votes, demographic cross-tabs, personal profiles, administration or export permissions. Expired/revoked/incorrect-scope keys rejected; legacy API keys do not migrate.
 
-### 1. List Active Pulses
-Returns metadata for all pulse questions that are currently live.
-
-**Endpoint:** `GET /pulse`
-
-**Request:**
-*   **Headers**: 
-    *   `Accept: application/json`
-    *   `X-Pulse-API-Key: YOUR_API_KEY` (Required)
-
-**Success Response (200 OK):**
-```json
-{
-  "surveys": [
-    {
-      "id": "CW20-2026",
-      "question": "How do you rate electricity supply this week?",
-      "options": ["Excellent", "Good", "Fair", "Poor"],
-      "totalVotes": 124500,
-      "weekLabel": "Week 20, 2026"
-    }
-  ]
-}
-```
-
-**Field Descriptions:**
-*   `id`: Unique identifier for the survey (typically formatted by year/week).
-*   `question`: The primary question text in English.
-*   `options`: An array of available choices for the audience.
-*   `totalVotes`: The current cross-platform vote count.
-*   `weekLabel`: Descriptive label for the reporting period.
-
----
-
-### 2. Get Aggregated Results
-Returns the numerical breakdown of votes for a specific survey. No individual voter data is shared.
-
-**Endpoint:** `GET /pulse/:surveyId/results`
-
-**Request:**
-*   **Path Parameters**: `surveyId` (Required) - The unique ID of the survey.
-
-**Success Response (200 OK):**
-```json
-{
-  "surveyId": "CW20-2026",
-  "results": {
-    "0": 12000,
-    "1": 45000,
-    "2": 32000,
-    "3": 35500
-  },
-  "totalVotes": 124500,
-  "trend": "rising"
-}
-```
-
-**Field Descriptions:**
-*   `results`: A map where keys are the indices of the `options` array from the survey metadata, and values are the vote counts.
-*   `trend`: A sentiment directional indicator based on velocity (`rising`, `falling`, `stable`).
-
-**Error Responses:**
-*   `404 Not Found`: The requested `surveyId` does not exist.
-*   `500 Internal Error`: Something went wrong on our side.
-
-## Security & Privacy
-*   **Anonymity**: The API strictly serves aggregated data. No Personally Identifiable Information (PII) such as emails, names, or device IDs is stored in a way that is accessible via these endpoints.
-*   **Rate Limiting**: Public endpoints are rate-limited to 100 requests per hour per IP address to ensure service stability.
-
-## Example Usage (cURL)
-```bash
-curl -X GET https://[APP_URL]/api/v1/pulse \
-     -H "Accept: application/json" \
-     -H "X-Pulse-API-Key: YOUR_API_KEY"
-```
+## Errors
+400 bad input; 401 missing/invalid authentication; 403 forbidden; 404 unavailable; 409 conflict; 410 retired bootstrap/TTS; 413 too-large JSON; 429 throttling; 500 sanitized server failure. No raw stack traces or credentials in responses.

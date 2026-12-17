@@ -25,8 +25,8 @@ const scenes = [
     image: "/images/commercial_app_hand.png",
     title: "Your Voice, Our Strength",
     subtitle: "Decentralized. Transparent. Honest.",
-    description: "Nigeria Pulse is more than an app. It's a digital town hall where every vote is secured and every pulse is preserved.",
-    script: "Your Voice, Our Strength. Decentralized. Transparent. Honest. Nigeria Pulse is more than an app. It's a digital town hall where every vote is secured and every pulse is preserved."
+    description: "Nigeria Pulse is more than an app. It's a digital town hall for voluntary public opinion polling.",
+    script: "Your Voice, Our Strength. Decentralized. Transparent. Honest. Nigeria Pulse is more than an app. It's a digital town hall for voluntary public opinion polling."
   }
 ];
 
@@ -35,85 +35,17 @@ export function CommercialExperience({ onClose }: CommercialExperienceProps) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
-  const [isVoiceLoading, setIsVoiceLoading] = useState(true);
-  const [audioBuffers, setAudioBuffers] = useState<Record<number, AudioBuffer>>({});
-  
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
-
-  // Initialize AudioContext
-  useEffect(() => {
-    audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-    return () => {
-      audioContextRef.current?.close();
-    };
-  }, []);
-
-  // Fetch Voiceovers in parallel for better speed
-  useEffect(() => {
-    const fetchVoiceovers = async () => {
-      try {
-        const fetchPromises = scenes.map(async (scene, i) => {
-          try {
-            const response = await fetch('/api/v1/commercial/tts', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text: scene.script })
-            });
-            const data = await response.json();
-            if (data.audio && audioContextRef.current) {
-              const buffer = await decodePcm(data.audio, audioContextRef.current);
-              return { index: i, buffer };
-            }
-          } catch (e) {
-            console.error(`Failed scene ${i}`, e);
-          }
-          return null;
-        });
-
-        const results = await Promise.all(fetchPromises);
-        const newBuffers: Record<number, AudioBuffer> = {};
-        results.forEach(res => {
-          if (res) newBuffers[res.index] = res.buffer;
-        });
-        
-        setAudioBuffers(newBuffers);
-        setIsVoiceLoading(false);
-      } catch (err) {
-        console.error("Failed to load voiceover:", err);
-        setIsVoiceLoading(false);
-      }
-    };
-
-    fetchVoiceovers();
-  }, []);
-
-  const decodePcm = async (base64: string, ctx: AudioContext): Promise<AudioBuffer> => {
-    const binaryString = atob(base64);
-    const len = binaryString.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
-    return await ctx.decodeAudioData(bytes.buffer);
-  };
-
+  const isVoiceLoading = false;
   const playVoice = (index: number) => {
-    if (isMuted || !audioBuffers[index] || !audioContextRef.current) return;
-
-    // Stop previous
-    if (sourceNodeRef.current) {
-      try {
-        sourceNodeRef.current.stop();
-      } catch (e) {}
-    }
-
-    const source = audioContextRef.current.createBufferSource();
-    source.buffer = audioBuffers[index];
-    source.connect(audioContextRef.current.destination);
-    source.start();
-    sourceNodeRef.current = source;
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    if (isMuted || !isPlaying) return;
+    const utterance = new SpeechSynthesisUtterance(scenes[index].script);
+    utterance.lang = 'en-NG';
+    utterance.rate = 0.95;
+    window.speechSynthesis.speak(utterance);
   };
+  useEffect(() => () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }, []);
 
   // Scene Switching Logic
   useEffect(() => {
@@ -126,19 +58,8 @@ export function CommercialExperience({ onClose }: CommercialExperienceProps) {
     return () => clearInterval(timer);
   }, [isPlaying]);
 
-  // Sync Voice with Scene
-  useEffect(() => {
-    if (isPlaying && !isVoiceLoading) {
-      playVoice(currentIndex);
-    }
-  }, [currentIndex, isVoiceLoading, isPlaying, isMuted]);
-
-  const togglePlayback = () => {
-    if (isPlaying && sourceNodeRef.current) {
-      sourceNodeRef.current.stop();
-    }
-    setIsPlaying(!isPlaying);
-  };
+  useEffect(() => { playVoice(currentIndex); }, [currentIndex, isPlaying, isMuted]);
+  const togglePlayback = () => setIsPlaying(v=>!v);
 
   const nextScene = () => {
     setCurrentIndex((prev) => (prev + 1) % scenes.length);
