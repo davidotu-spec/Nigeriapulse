@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+dist-server/
+
+# Generated web assets (rebuild with npm run build and npx cap sync)
+/android/app/src/main/assets/public/
+/ios/App/App/public/
+
+/firebase.deploy.local.json

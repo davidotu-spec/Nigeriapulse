@@ -68,7 +68,7 @@ export function InsightGrid({ insights }: InsightGridProps) {
               Deep Dive
             </button>
             <div className="text-[8px] font-bold text-slate-300 uppercase tracking-widest">
-              Live Verified
+              Recorded responses
             </div>
           </div>
         </motion.div>

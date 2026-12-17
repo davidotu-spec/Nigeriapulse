@@ -2,135 +2,139 @@
   "entities": {
     "Survey": {
       "title": "Survey",
-      "description": "A weekly survey question",
+      "description": "Server-owned v2 survey; no client Firestore access",
       "type": "object",
       "properties": {
-        "question": { "type": "string" },
-        "options": { "type": "array" },
-        "activeFrom": { "type": "string", "format": "date-time" },
-        "activeTo": { "type": "string", "format": "date-time" },
-        "status": { "type": "string" },
-        "totalVotes": { "type": "integer" },
-        "results": { "type": "object" },
-        "weekLabel": { "type": "string" },
+        "question": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array"
+        },
+        "activeFrom": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "activeTo": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string"
+        },
+        "totalVotes": {
+          "type": "integer"
+        },
+        "results": {
+          "type": "object"
+        },
+        "weekLabel": {
+          "type": "string"
+        },
         "translations": {
           "type": "object",
           "properties": {
-            "pidgin": { "type": "string" },
-            "hausa": { "type": "string" },
-            "yoruba": { "type": "string" },
-            "igbo": { "type": "string" }
+            "pidgin": {
+              "type": "string"
+            },
+            "hausa": {
+              "type": "string"
+            },
+            "yoruba": {
+              "type": "string"
+            },
+            "igbo": {
+              "type": "string"
+            }
           }
+        },
+        "integrityVersion": {
+          "type": "integer",
+          "enum": [
+            2
+          ]
         }
       },
-      "required": ["question", "options", "activeFrom", "activeTo", "status"]
+      "required": [
+        "question",
+        "options",
+        "activeFrom",
+        "activeTo",
+        "status",
+        "integrityVersion"
+      ]
     },
     "Vote": {
-      "title": "Vote",
-      "description": "An anonymous response to a survey",
+      "title": "Private receipt",
       "type": "object",
+      "description": "Server-owned private vote; document ID is verified UID",
       "properties": {
-        "surveyId": { "type": "string" },
-        "optionIndex": { "type": "integer" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "deviceId": { "type": "string" },
-        "userId": { "type": "string" },
-        "comment": { "type": "string" },
-        "demographics": { "type": "object" }
+        "surveyId": {
+          "type": "string"
+        },
+        "optionIndex": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["surveyId", "optionIndex", "timestamp", "deviceId"]
-    },
-    "UserProfile": {
-      "title": "User Profile",
-      "description": "Authenticated user data and rewards",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string" },
-        "points": { "type": "integer" },
-        "streak": { "type": "integer" },
-        "lastActive": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Rating": {
-      "title": "Rating",
-      "description": "User feedback and rating",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "surveyId": { "type": "string" },
-        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
-        "comment": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" }
-      },
-      "required": ["rating", "timestamp"]
-    },
-    "Admin": {
-      "title": "Admin",
-      "description": "System administrator with elevated privileges",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string" },
-        "role": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["email", "role"]
-    },
-    "CommentReply": {
-      "title": "Comment Reply",
-      "description": "A reply to an existing comment",
-      "type": "object",
-      "properties": {
-        "comment": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "authorId": { "type": "string" },
-        "authorEmail": { "type": "string" }
-      },
-      "required": ["comment", "timestamp"]
-    },
-    "ApiKey": {
-      "title": "API Key",
-      "description": "API key for external access to aggregated data",
-      "type": "object",
-      "properties": {
-        "ownerEmail": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "revoked"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["ownerEmail", "status", "createdAt"]
+      "required": [
+        "surveyId",
+        "optionIndex",
+        "timestamp"
+      ]
     }
   },
   "firestore": {
-    "/api_keys/{key}": {
-      "schema": "ApiKey",
-      "description": "Collection of active API keys"
-    },
     "/surveys/{surveyId}": {
       "schema": "Survey",
-      "description": "Collection of weekly surveys"
+      "description": "Server-owned aggregates; public API performs privacy filtering"
     },
-    "/surveys/{surveyId}/votes/{voteId}": {
+    "/surveys/{surveyId}/votes/{uid}": {
       "schema": "Vote",
-      "description": "Subcollection of votes. voteId is deviceId or userId."
+      "description": "Private server-written vote receipt"
     },
-    "/surveys/{surveyId}/comments/{commentId}": {
+    "/admins/{uid}": {
       "schema": "object",
-      "description": "Anonymous public comments for a survey"
+      "description": "Server only; direct Firestore client access denied"
     },
-    "/surveys/{surveyId}/comments/{commentId}/replies/{replyId}": {
-      "schema": "CommentReply",
-      "description": "Subcollection of replies to a comment"
+    "/users/{uid}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
     },
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "User profiles for authenticated participants"
+    "/users/{uid}/participation/{surveyId}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
     },
-    "/ratings/{ratingId}": {
-      "schema": "Rating",
-      "description": "Collection of user feedback and ratings"
+    "/api_keys_v2/{fingerprint}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
     },
-    "/admins/{userId}": {
-      "schema": "Admin",
-      "description": "Collection of authorized administrators"
+    "/ratings_v2/{fingerprint}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
+    },
+    "/moderation_queue/{id}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
+    },
+    "/surveys/{surveyId}/public_comments_v2/{id}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
+    },
+    "/fcm_installations_v2/{fingerprint}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
+    },
+    "/security_audit/{id}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
+    },
+    "/security_rate_limits/{fingerprint}": {
+      "schema": "object",
+      "description": "Server only; direct Firestore client access denied"
     }
   }
 }

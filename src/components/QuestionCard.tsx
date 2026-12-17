@@ -59,7 +59,7 @@ export function QuestionCard({ setCurrentView }: { setCurrentView?: (view: 'puls
         setIsConfirmed(true);
       } catch (e) {
         setIsSubmitting(false);
-        console.error("Vote submission error:", e);
+        showNotification("Vote not recorded", e instanceof Error ? e.message : "Please try again.", "info");
       }
     }
   };
@@ -204,7 +204,7 @@ export function QuestionCard({ setCurrentView }: { setCurrentView?: (view: 'puls
                 <textarea 
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Tell us more about how you feel..."
+                  placeholder="Optional comment for moderation; do not include personal information."
                   maxLength={500}
                   className="w-full rounded-2xl border-2 border-slate-100 bg-white p-5 text-sm font-medium text-slate-700 outline-none focus:border-nigeria-gold focus:bg-emerald-50/20 transition-colors min-h-[100px] resize-none"
                 />
@@ -288,7 +288,7 @@ export function QuestionCard({ setCurrentView }: { setCurrentView?: (view: 'puls
                       Continue to Results & Share
                     </button>
                     <p className="text-[9px] text-slate-400 font-medium italic">
-                      The public is listening. Your data is 100% anonymous.
+                      Your individual response is private; aggregated results are published.
                     </p>
                   </motion.div>
                 ) : (

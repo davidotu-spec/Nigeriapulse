@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { messaging, db, auth, doc, setDoc, serverTimestamp } from '../lib/firebase';
+import { messaging } from '../lib/firebase';
+import { post } from '../lib/api';
 import { getToken, onMessage } from 'firebase/messaging';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bell, X, Info, Zap, TrendingUp } from 'lucide-react';
@@ -10,7 +11,7 @@ interface Notification {
   id: string;
   title: string;
   message: string;
-  type: 'info' | 'pulse' | 'trending';
+  type: 'info' | 'pulse' | 'trending' | 'achievement';
   timestamp: Date;
 }
 
@@ -33,7 +34,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     if (!messaging) return;
 
     const unsubscribe = onMessage(messaging, (payload) => {
-      console.log('Message received. ', payload);
+
       if (payload.notification) {
         showNotification(
           payload.notification.title || 'New Update',
@@ -87,23 +88,19 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     try {
       const permission = await Notification.requestPermission();
       if (permission === 'granted') {
+        const serviceWorkerRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
         const token = await getToken(messaging, {
+          serviceWorkerRegistration,
           vapidKey: (import.meta as any).env.VITE_FCM_VAPID_KEY
         });
         
-        if (token && auth.currentUser) {
-          // Store token in user's profile or dedicated collection
-          await setDoc(doc(db, 'fcm_tokens', auth.currentUser.uid), {
-            token,
-            updatedAt: serverTimestamp(),
-            email: auth.currentUser.email
-          }, { merge: true });
-        }
+        if (!token) return false;
+        await post('/api/v1/notifications/register', {token}, 'guest');
         return true;
       }
       return false;
     } catch (error) {
-      console.error('An error occurred while retrieving token. ', error);
+      console.warn('Notification registration unavailable.');
       return false;
     }
   };

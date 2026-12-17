@@ -82,7 +82,7 @@ export function SummaryHero({
             </span>
             <div className="flex items-center gap-3">
               <div className={cn("px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest text-white shadow-lg", colors.accent)}>
-                Majority Voice
+                Leading option share
               </div>
               {trendValue && (
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 bg-white px-3 py-1.5 rounded-full border border-slate-100">

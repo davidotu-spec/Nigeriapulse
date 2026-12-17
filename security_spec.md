@@ -1,28 +1,20 @@
-# Security Specification: Nigeria Pulse Survey Engine
+# NigeriaPulse Security Specification (integrity protocol v2)
+This replaces the earlier client-write specification. All direct Firestore reads and writes are denied, including authenticated clients; the scoped server identity mediates all operations.
 
-## Data Invariants
-1. A **Survey** must have a unique ID (Calendar Week based, e.g., CW20-2026).
-2. **Votes** are strictly nested under the Survey they belong to.
-3. A **Vote** must include a `deviceId` to prevent multiple votes (enforced via application logic and checked in rules if possible, but primarily via unique ID if we use `deviceId` as part of the vote ID).
-4. **Surveys** can only be created or modified by an Admin.
-5. **Results** (counts) on the Survey document are updated via Cloud Functions or a Batch write (if using client-side updates, we need strict count validation). Since we are forgoing Cloud Functions for a simple MVP, we will allow users to increment the count atomically *only* if they are also creating a vote document in the same batch.
+## Invariants
+- Survey windows, option schemas and authenticated identity are checked server-side; only eligible v2 surveys accept submissions.
+- A receipt is unique by survey ID and Firebase UID. One transaction writes the receipt, aggregate counters, participation history, authoritative reward and optional private comment queue; duplicate retries do not increment.
+- The server requires verified Firebase ID tokens (revocation checked), production App Check application allowlisting, and verified email + administrator claim + active grant + MFA for administrative routes.
+- No raw voting, profile, or moderation records in public APIs. Optional demographics are published only after closing and when small-cell controls permit. Public counts are self-selected, not representative of the national population.
+- Keys are generated using cryptographic randomness, stored as SHA-256 fingerprints, scoped, short-lived and revocable. Raw vote CSV exports and shared administrator passwords are unsupported.
+- No billable external AI calls; deterministic summaries. Signed-in FCM registration; bounded and audited broadcasts; human approval of public comments.
+- v1 records remain private for forensic review; do not relabel them as v2. See SECURITY-ROLLOUT.md.
 
-## Dirty Dozen Payloads (Targeting Critical Failures)
+## Private server-owned paths
+- surveys/{surveyId}; surveys/{surveyId}/votes/{uid}
+- users/{uid}; users/{uid}/participation/{surveyId}
+- moderation_queue/{itemId}; surveys/{surveyId}/public_comments_v2/{itemId}
+- admins/{uid}; api_keys_v2/{sha256}; ratings_v2/{sha256}
+- fcm_installations_v2/{sha256}; security_audit/{id}; security_rate_limits/{sha256}
 
-1. **The Ghost Survey Payload**: Attempt to create a survey as a non-admin.
-2. **The Result Spammer**: Attempt to update `totalVotes` without creating a vote document.
-3. **The Multiple Voter**: Attempt to create multiple votes for the same survey with the same `deviceId`. (We will use `deviceId` as the document ID for votes to enforce uniqueness).
-4. **The Time Traveler**: Attempt to vote for an archived or planned survey.
-5. **The Identity Thief**: Attempt to delete another user's vote.
-6. **The Option Overflower**: Attempt to vote for an `optionIndex` that doesn't exist (out of range).
-7. **The Bulk Deletion**: Attempt to delete the `surveys` collection.
-8. **The PII Leak**: Attempt to read all votes across all surveys (listing subcollections).
-9. **The Admin Escalation**: Attempt to create a document in the `/admins/` collection.
-10. **The Field Poisoner**: Attempt to add extra fields to a Survey document (e.g. `isVerified: true`).
-11. **The Sentiment Spoofer**: Attempt to update another user's demographic data in their vote.
-12. **The Terminal Lockbreaker**: Attempt to change the question of an active survey.
-
-## Path Mapping
-- `/surveys/{surveyId}`: Read access for all. Write for admins.
-- `/surveys/{surveyId}/votes/{deviceId}`: Create for all (if active). Read for none (aggregate only) or owner.
-- `/admins/{userId}`: No access (internal check).
+These paths are not public API endpoints. Client visibility is governed by the allowlist serializers and server authorization, not by document names.

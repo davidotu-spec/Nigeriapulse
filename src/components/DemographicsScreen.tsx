@@ -49,7 +49,7 @@ export function DemographicsScreen({ onComplete, onSkip }: DemographicsScreenPro
                 Help us understand <span className="text-nigeria-green underline decoration-nigeria-gold decoration-4 underline-offset-8">Nigeria</span> better.
               </h2>
               <p className="text-base md:text-lg text-slate-500 max-w-2xl mx-auto leading-relaxed font-medium">
-                Your answers stay anonymous. Sharing a few details helps us show how different groups across Nigeria feel each week.
+                Your individual responses are not published. Sharing a few details helps us show how different groups across Nigeria feel each week.
               </p>
             </div>
 
@@ -71,7 +71,7 @@ export function DemographicsScreen({ onComplete, onSkip }: DemographicsScreenPro
             <div className="pt-12 flex items-center justify-center gap-8 border-t border-slate-100 italic text-[10px] font-bold text-slate-400 uppercase tracking-widest">
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-nigeria-green" />
-                100% Anonymous
+                Private responses
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-nigeria-gold" />
@@ -123,11 +123,11 @@ export function DemographicsScreen({ onComplete, onSkip }: DemographicsScreenPro
                         </li>
                         <li className="flex gap-3 text-xs text-slate-500 leading-relaxed font-medium">
                           <div className="w-1.5 h-1.5 rounded-full bg-nigeria-green mt-1 flex-shrink-0" />
-                          They improve the accuracy of national insights
+                          They help describe participating respondents
                         </li>
                         <li className="flex gap-3 text-xs text-slate-500 leading-relaxed font-medium">
                           <div className="w-1.5 h-1.5 rounded-full bg-nigeria-green mt-1 flex-shrink-0" />
-                          They remain 100% anonymous
+                          They remain private in raw records
                         </li>
                       </ul>
                     </motion.div>
@@ -250,7 +250,7 @@ export function DemographicsScreen({ onComplete, onSkip }: DemographicsScreenPro
                   <ChevronRight size={18} />
                 </button>
                 <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest text-center">
-                  Only required details. Use anonymously.
+                  Optional demographic categories; individual responses are private.
                 </p>
               </div>
             </div>
@@ -280,7 +280,7 @@ export function DemographicsScreen({ onComplete, onSkip }: DemographicsScreenPro
 
             <div className="space-y-4">
               <h2 className="text-3xl md:text-5xl font-black text-slate-900 leading-tight">
-                Profile <span className="text-nigeria-green">Verified</span>
+                Profile <span className="text-nigeria-green">Saved</span>
               </h2>
               <div className="flex items-center justify-center gap-3 bg-white p-4 rounded-3xl border border-slate-100 shadow-sm mx-auto w-fit">
                 <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-2xl border border-slate-100">

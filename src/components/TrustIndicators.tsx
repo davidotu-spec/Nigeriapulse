@@ -8,7 +8,7 @@ export function AnonymousBadge({ className }: { className?: string }) {
     <div className={cn("inline-flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow-lg border border-white/10", className)}>
       <EyeOff size={16} className="text-emerald-400" />
       <span className="text-[10px] font-black uppercase tracking-widest">
-        100% Anonymous — No personal data collected
+        Individual responses are private
       </span>
     </div>
   );
@@ -28,7 +28,7 @@ export function TransparencyNote({ className }: { className?: string }) {
     <div className={cn("flex items-center gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100", className)}>
       <Lock size={16} className="text-slate-400 flex-shrink-0" />
       <p className="text-[10px] font-medium text-slate-500 leading-relaxed italic">
-        Your answer is encrypted and cannot be linked to your identity. We never store names, PVC numbers, or phone numbers.
+        Individual votes are not public. The service keeps a private authenticated participation receipt to prevent duplicate responses.
       </p>
     </div>
   );
@@ -38,7 +38,7 @@ export function AntiManipulationNote({ className }: { className?: string }) {
   return (
     <div className={cn("text-[9px] font-bold text-slate-300 uppercase tracking-widest flex items-center gap-2", className)}>
       <CheckCircle2 size={12} className="text-emerald-500" />
-      Multiple responses from the same device are automatically prevented.
+      One response per authenticated account or guest identity.
     </div>
   );
 }
@@ -78,7 +78,7 @@ export function MethodologyModal({ isOpen, onClose }: { isOpen: boolean, onClose
                   Question Sovereignty
                 </h4>
                 <p className="text-slate-500 font-medium leading-relaxed">
-                  Questions are generated based on trending national topics, economic data, and civic sentiment. Our non-partisan board ensures questions remain neutral and non-leading, promoting objective discourse.
+                  Questions are scheduled by authorized platform administrators. Review question wording and context before interpreting results.
                 </p>
               </section>
 
@@ -88,17 +88,17 @@ export function MethodologyModal({ isOpen, onClose }: { isOpen: boolean, onClose
                   Integrity & Authentication
                 </h4>
                 <p className="text-slate-500 font-medium leading-relaxed">
-                  Responses are verified via device-based hashing and session monitoring. This unique "Fingerprint Protocol" prevents bot manipulation and duplicate voting without ever collecting personal identifiers.
+                  One response per authenticated account or guest identity is enforced server-side. App verification and throttling reduce abuse; they do not prove one response per person.
                 </p>
               </section>
 
               <section>
                 <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
                   <div className="w-1.5 h-6 bg-nigeria-gold rounded-full" />
-                  Demographic Weighting
+                  Demographic Aggregation
                 </h4>
                 <p className="text-slate-500 font-medium leading-relaxed">
-                  Results are parsed through age, gender, and regional filters to represent a true cross-section of Nigeria's population. No individual response is ever isolated or traceable.
+                  Responses are self-selected, not weighted to represent Nigeria. Demographic breakdowns are withheld until voting closes and small cohorts are suppressed.
                 </p>
               </section>
 
@@ -159,13 +159,13 @@ export function TrustModal({ isOpen, onClose }: { isOpen: boolean, onClose: () =
               {[
                 { 
                   icon: <EyeOff size={20} />, 
-                  title: "Anonymity First", 
-                  text: "We collect only demographic buckets—never identifying data like names or PVCs." 
+                  title: "Private participation", 
+                  text: "Optional demographics are aggregated. Linked accounts may have a private email and participation history." 
                 },
                 { 
                   icon: <Lock size={20} />, 
-                  title: "Secure Encryption", 
-                  text: "Every response is hashed and encrypted before storage, making it untraceable." 
+                  title: "Restricted records", 
+                  text: "Individual responses remain in restricted server-side storage; public views show aggregates only." 
                 },
                 { 
                   icon: <CheckCircle2 size={20} />, 
